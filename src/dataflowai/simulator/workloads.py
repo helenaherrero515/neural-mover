@@ -113,13 +113,15 @@ def mixed(*streams: Iterator[Request]) -> Iterator[Request]:
     yield from heapq.merge(*streams, key=lambda r: r.arrival_time)
 
 
-# Spec section 40 shapes. Rates/sizes are defaults; experiment configs override them.
+# Spec section 40 shapes. Rates are sized to ~60-70% of the capacity of
+# presets.single_node(gpus=4) under the v0 batch-1 service model (Llama-3-8B);
+# experiment configs override them.
 PRESETS: dict[str, SyntheticSpec] = {
-    "w1_short": SyntheticSpec(1000, rate=20.0, prompt_tokens=512, output_tokens=128),
-    "w2_long": SyntheticSpec(200, rate=2.0, prompt_tokens=32 * 1024, output_tokens=512),
-    "w3_very_long": SyntheticSpec(50, rate=0.2, prompt_tokens=128 * 1024, output_tokens=512),
+    "w1_short": SyntheticSpec(1000, rate=4.0, prompt_tokens=512, output_tokens=128),
+    "w2_long": SyntheticSpec(200, rate=0.5, prompt_tokens=32 * 1024, output_tokens=512),
+    "w3_very_long": SyntheticSpec(50, rate=0.1, prompt_tokens=128 * 1024, output_tokens=512),
     "w4_prefix_reuse": SyntheticSpec(
-        1000, rate=10.0, prompt_tokens=4096, output_tokens=128, shared_fraction=0.9, n_prefixes=8
+        1000, rate=4.0, prompt_tokens=4096, output_tokens=128, shared_fraction=0.9, n_prefixes=8
     ),
-    "w5_no_reuse": SyntheticSpec(1000, rate=10.0, prompt_tokens=4096, output_tokens=128),
+    "w5_no_reuse": SyntheticSpec(1000, rate=4.0, prompt_tokens=4096, output_tokens=128),
 }

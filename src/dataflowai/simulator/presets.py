@@ -1,5 +1,9 @@
 """Hardware presets. Numbers are first-order public figures, to be replaced by
-calibration measurements from Phase 1 (see docs/architecture.md, "Calibration")."""
+calibration measurements from Phase 1 (see docs/architecture.md, "Calibration").
+
+``hbm_gib`` is the HBM budget left for KV cache after weights and activations; weights
+are not modelled as resident objects in v0.
+"""
 
 from __future__ import annotations
 
@@ -18,7 +22,7 @@ RDMA_BW = 5.0e10  # 400 Gb/s
 
 def single_node(
     gpus: int = 4,
-    hbm_gib: float = 80,
+    hbm_gib: float = 60,
     dram_gib: float = 512,
     cxl_gib: float = 256,
     node: str = "n0",
@@ -30,7 +34,7 @@ def single_node(
 def multi_node(
     nodes: int = 2,
     gpus_per_node: int = 4,
-    hbm_gib: float = 80,
+    hbm_gib: float = 60,
     dram_gib: float = 512,
     cxl_gib: float = 256,
 ) -> Topology:

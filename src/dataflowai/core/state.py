@@ -33,7 +33,8 @@ class ClusterState:
         self.workers = {wid: WorkerState(wid) for wid in topology.workers}
         self.link_busy_until = {lid: 0.0 for lid in topology.links}
         self._used = {tid: 0 for tid in topology.tiers}
-        self._by_tier: dict[str, set[str]] = {tid: set() for tid in topology.tiers}
+        # Insertion-ordered: oldest access first. Gives O(1) LRU order per tier.
+        self._by_tier: dict[str, dict[str, None]] = {tid: {} for tid in topology.tiers}
 
     # --- queries -------------------------------------------------------------------
     def used(self, tier: str) -> int:
@@ -43,6 +44,7 @@ class ClusterState:
         return self.topology.tiers[tier].capacity_bytes - self._used[tier]
 
     def resident(self, tier: str) -> Iterator[DataObject]:
+        """Objects in ``tier``, least recently accessed first. Do not mutate while iterating."""
         for oid in self._by_tier[tier]:
             yield self.objects[oid]
 
@@ -54,6 +56,14 @@ class ClusterState:
         return max(0.0, self.link_busy_until[link_id] - self.now)
 
     # --- mutations (simulator/executor only) ----------------------------------------
+    def touch(self, object_id: str) -> None:
+        """Record an access: bumps counters and moves the object to the MRU end."""
+        obj = self.objects[object_id]
+        obj.touch(self.now)
+        order = self._by_tier[obj.location]
+        del order[obj.id]
+        order[obj.id] = None
+
     def place(self, obj: DataObject) -> None:
         if obj.id in self.objects:
             raise ValueError(f"object {obj.id} already placed")
@@ -72,9 +82,9 @@ class ClusterState:
         return obj
 
     def _attach(self, obj: DataObject, tier: str) -> None:
-        self._by_tier[tier].add(obj.id)
+        self._by_tier[tier][obj.id] = None
         self._used[tier] += obj.size_bytes
 
     def _detach(self, obj: DataObject) -> None:
-        self._by_tier[obj.location].discard(obj.id)
+        self._by_tier[obj.location].pop(obj.id, None)
         self._used[obj.location] -= obj.size_bytes

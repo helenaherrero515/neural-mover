@@ -14,7 +14,7 @@ is exactly the comparison the central thesis (section 87) needs.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -44,8 +44,12 @@ class TransferPolicy(Protocol):
 
 
 class EvictionPolicy(Protocol):
-    def rank(self, candidates: Sequence[DataObject], state: ClusterState) -> list[DataObject]:
-        """Order candidates, first = evict first."""
+    def rank(self, candidates: Iterable[DataObject], state: ClusterState) -> Iterable[DataObject]:
+        """Order candidates, first = evict first.
+
+        ``candidates`` arrive lazily in LRU order (least recently used first). Return a
+        lazy iterable where possible: the caller stops consuming once enough is freed.
+        """
         ...
 
 
@@ -83,7 +87,7 @@ class DataMovementPolicy:
         state: ClusterState,
         protected: Collection[str] = (),
     ) -> list[Move | Evict]:
-        candidates = [o for o in state.resident(tier) if not o.pinned and o.id not in protected]
+        candidates = (o for o in state.resident(tier) if not o.pinned and o.id not in protected)
         actions: list[Move | Evict] = []
         freed = 0
         for obj in self.eviction.rank(candidates, state):

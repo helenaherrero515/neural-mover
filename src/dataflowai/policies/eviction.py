@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 from dataflowai.core.objects import DataObject
 from dataflowai.core.state import ClusterState
@@ -10,12 +10,16 @@ from dataflowai.core.topology import TierKind
 
 
 class LRU:
-    def rank(self, candidates: Sequence[DataObject], state: ClusterState) -> list[DataObject]:
-        return sorted(candidates, key=lambda o: (o.last_access, o.id))
+    """Relies on candidates arriving in LRU order (see ``ClusterState.resident``): O(k)."""
+
+    def rank(self, candidates: Iterable[DataObject], state: ClusterState) -> Iterable[DataObject]:
+        return candidates
 
 
 class LFU:
-    def rank(self, candidates: Sequence[DataObject], state: ClusterState) -> list[DataObject]:
+    """Full sort, O(n log n) per eviction: slow on very large tiers. Ties broken by LRU."""
+
+    def rank(self, candidates: Iterable[DataObject], state: ClusterState) -> Iterable[DataObject]:
         return sorted(candidates, key=lambda o: (o.access_count, o.last_access, o.id))
 
 

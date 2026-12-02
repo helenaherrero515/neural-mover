@@ -39,11 +39,18 @@ def test_kv_aware_prefers_prefix_holder(small_topology: Topology) -> None:
     assert KVAwareRouter().route(_req(("a", "b", "c")), state) == "gpu1"
 
 
-def test_lru_and_lfu_order() -> None:
-    old_hot = _kv("x", "t", last=1.0, count=9)
-    new_cold = _kv("y", "t", last=5.0, count=1)
-    assert LRU().rank([new_cold, old_hot], None)[0].id == "x"  # type: ignore[arg-type]
-    assert LFU().rank([old_hot, new_cold], None)[0].id == "y"  # type: ignore[arg-type]
+def test_lru_and_lfu_order(small_topology: Topology) -> None:
+    state = ClusterState(small_topology)
+    state.place(_kv("x", "gpu0.hbm"))
+    state.place(_kv("y", "gpu0.hbm"))
+    for _ in range(3):
+        state.touch("x")  # x: most recent and most frequent
+    state.now = 1.0
+    state.touch("y")  # y is now most recent, x most frequent
+    lru = list(LRU().rank(state.resident("gpu0.hbm"), state))
+    lfu = list(LFU().rank(state.resident("gpu0.hbm"), state))
+    assert lru[0].id == "x"
+    assert lfu[0].id == "y"
 
 
 def test_static_tiering_steps_down(small_topology: Topology) -> None:

@@ -1,0 +1,21 @@
+# W6 agentic sessions: locality-first routing over growing multi-turn contexts.
+experiment_id: w6-agentic-kv-aware
+seed: 0
+repetitions: 3
+model: llama-3-8b
+topology:
+  preset: multi_node
+  params: { nodes: 2, gpus_per_node: 4 }
+workload:
+  kind: agentic
+  params:
+    n_sessions: 40
+    session_rate: 0.5
+    min_turns: 10
+    max_turns: 30
+    think_time_s: 5.0
+policy:
+  router: kv_load
+  transfer: cost_aware
+  eviction: lru
+  placement: static_tiering

@@ -7,6 +7,8 @@ are not modelled as resident objects in v0.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from dataflowai.core.topology import Link, LinkKind, MemoryTier, TierKind, Topology, Worker
 
 GiB = 2**30
@@ -87,4 +89,7 @@ def _node(
     return tiers, links, workers
 
 
-TOPOLOGIES = {"single_node": single_node, "multi_node": multi_node}
+TOPOLOGIES: dict[str, Callable[..., Topology]] = {
+    "single_node": single_node,
+    "multi_node": multi_node,
+}

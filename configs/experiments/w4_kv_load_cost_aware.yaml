@@ -1,0 +1,19 @@
+# W4 prefix reuse: KV+load routing with the cost-aware move-vs-recompute baseline.
+experiment_id: w4-kv-load-cost-aware
+seed: 0
+repetitions: 5
+model: llama-3-8b
+block_tokens: 16
+topology:
+  preset: single_node
+  params: { gpus: 4 }
+workload:
+  kind: synthetic
+  preset: w4_prefix_reuse
+  params: { n_requests: 500 }
+policy:
+  router: kv_load
+  router_params: { alpha: 0.5 }
+  transfer: cost_aware
+  eviction: lru
+  placement: static_tiering

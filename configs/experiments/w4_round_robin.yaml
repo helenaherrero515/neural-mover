@@ -1,0 +1,17 @@
+# W4 prefix reuse: locality-blind baseline (B1) for comparison.
+experiment_id: w4-round-robin
+seed: 0
+repetitions: 5
+model: llama-3-8b
+topology:
+  preset: single_node
+  params: { gpus: 4 }
+workload:
+  kind: synthetic
+  preset: w4_prefix_reuse
+  params: { n_requests: 500 }
+policy:
+  router: round_robin
+  transfer: recompute_all
+  eviction: lru
+  placement: static_tiering
